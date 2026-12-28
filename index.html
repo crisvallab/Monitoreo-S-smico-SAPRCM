@@ -1,18 +1,19 @@
 
 <!DOCTYPE html>
+<!-- Crisval Owner -->
 <html lang="es" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Monitor Sísmico en Vivo</title>
 
-    <!-- Tipografía Inter -->
+    <!-- Tipografía Inter --> 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Leaflet 1.9.4 CSS (CDN público unpkg, sin API key) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -22,119 +23,172 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
                     },
                     colors: {
-                        bgDark: '#0b0d17',
-                        panelDark: '#131626',
-                        panelLight: '#1c2038',
-                        accent: '#8b5cf6',
-                        accentBright: '#a855f7',
+                        slateBg: '#090b14',
+                        slatePanel: '#121626',
+                        slateCard: '#191f35',
+                        violetAccent: '#8b5cf6',
+                        violetGlow: '#a855f7',
                     }
                 }
             }
         }
     </script>
 
-    <!-- Estilos específicos para Leaflet, Scrollbar y animaciones de pulso -->
+    <!-- Estilos personalizados para el mapa móvil, controles oscuros y pulso animado -->
     <style>
-        body {
-            background-color: #0b0d17;
+        html, body {
+            background-color: #090b14;
             color: #f8fafc;
             font-family: 'Inter', system-ui, sans-serif;
+            overflow-x: hidden;
         }
 
-        /* Personalización de Scrollbar oscura */
+        /* Altura garantizada del mapa en móviles y escritorio */
+        #map-container {
+            width: 100%;
+            height: 52vh;
+            min-height: 320px;
+            position: relative;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+            min-height: 320px;
+            background-color: #0b0e1a;
+            z-index: 10;
+        }
+
+        @media (min-width: 1024px) {
+            #map-container {
+                height: 600px;
+                min-height: 560px;
+            }
+        }
+
+        /* Scrollbar estilizada */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #0b0d17;
+            background: #090b14;
         }
         ::-webkit-scrollbar-thumb {
-            background: #2e3354;
+            background: #2b3252;
             border-radius: 9999px;
         }
         ::-webkit-scrollbar-thumb:hover {
             background: #8b5cf6;
         }
 
-        /* Popups oscuros para Leaflet */
+        /* Popups oscuros de Leaflet */
         .leaflet-popup-content-wrapper,
         .leaflet-popup-tip {
-            background-color: #131626 !important;
+            background-color: #121626 !important;
             color: #f8fafc !important;
-            border: 1px solid rgba(139, 92, 246, 0.4);
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.7) !important;
+            border: 1px solid rgba(139, 92, 246, 0.45);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75) !important;
             border-radius: 12px !important;
         }
         .leaflet-popup-close-button {
             color: #94a3b8 !important;
+            font-size: 18px !important;
             padding: 6px !important;
         }
         .leaflet-popup-close-button:hover {
             color: #a855f7 !important;
         }
 
-        /* Controles de zoom de Leaflet en tema oscuro */
-        .leaflet-control-zoom a {
-            background-color: #131626 !important;
+        /* Controles de zoom y selector de capas en tema oscuro */
+        .leaflet-control-zoom a,
+        .leaflet-control-layers {
+            background-color: #121626 !important;
             color: #e2e8f0 !important;
-            border-color: rgba(139, 92, 246, 0.3) !important;
+            border: 1px solid rgba(139, 92, 246, 0.35) !important;
+            border-radius: 10px !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5) !important;
         }
         .leaflet-control-zoom a:hover {
-            background-color: #1c2038 !important;
+            background-color: #191f35 !important;
+            color: #a855f7 !important;
+        }
+        .leaflet-control-layers-expanded {
+            padding: 8px 12px !important;
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+        }
+        .leaflet-control-layers-base label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 0;
+            cursor: pointer;
+            color: #e2e8f0;
+        }
+        .leaflet-control-attribution {
+            background: rgba(9, 11, 20, 0.78) !important;
+            color: #94a3b8 !important;
+            font-size: 10px !important;
+        }
+        .leaflet-control-attribution a {
             color: #a855f7 !important;
         }
 
-        /* Animación de pulso para el sismo más reciente en el mapa */
-        .pulse-ring {
-            width: 36px;
-            height: 36px;
-            border-radius: 50%;
-            position: relative;
+        /* Pulso animado para el sismo más reciente */
+        .quake-pulse-wrapper {
             pointer-events: none;
         }
-        .pulse-ring::before {
+        .quake-pulse {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            position: relative;
+        }
+        .quake-pulse::before,
+        .quake-pulse::after {
             content: '';
             position: absolute;
             inset: 0;
             border-radius: 50%;
             border: 3px solid var(--pulse-color, #a855f7);
-            animation: ripple 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+            animation: pulseRipple 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
         }
-        @keyframes ripple {
+        .quake-pulse::after {
+            animation-delay: 0.7s;
+        }
+        @keyframes pulseRipple {
             0% {
-                transform: scale(0.4);
+                transform: scale(0.35);
                 opacity: 1;
             }
             100% {
-                transform: scale(2.2);
+                transform: scale(2.4);
                 opacity: 0;
             }
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col bg-bgDark text-slate-100 antialiased selection:bg-accent selection:text-white">
+<body class="min-h-screen flex flex-col bg-slateBg text-slate-100 antialiased selection:bg-violetAccent selection:text-white">
 
-    <!-- ENCABEZADO / BARRA SUPERIOR -->
-    <header class="sticky top-0 z-30 bg-panelDark/90 backdrop-blur-md border-b border-accent/20 shadow-lg">
-        <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+    <!-- ENCABEZADO -->
+    <header class="sticky top-0 z-30 bg-slatePanel/95 backdrop-blur-md border-b border-violetAccent/20 shadow-lg">
+        <div class="max-w-[1600px] mx-auto px-3 sm:px-4 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
             
-            <!-- Logo y Estado EN VIVO -->
-            <div class="flex items-center justify-between lg:justify-start gap-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-accent to-accentBright flex items-center justify-center shadow-lg shadow-accent/25 shrink-0">
-                        <!-- Icono de onda sísmica -->
-                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <!-- Título y estado EN VIVO -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violetAccent to-violetGlow flex items-center justify-center shadow-md shadow-violetAccent/30 shrink-0">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h3l2.5-7 4 14 3-9 2 2h3.5"/>
                         </svg>
                     </div>
                     <div>
-                        <div class="flex items-center gap-2">
-                            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Monitor Sísmico en Vivo</h1>
-                            <span id="liveBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">Monitor Sísmico en Vivo</h1>
+                            <span id="liveBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                                 <span class="relative flex h-2 w-2">
                                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                                     <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
@@ -142,281 +196,254 @@
                                 EN VIVO
                             </span>
                         </div>
-                        <p class="text-xs text-slate-400">
-                            Última actualización: <span id="lastUpdated" class="text-slate-200 font-medium">Cargando...</span>
+                        <p class="text-[11px] text-slate-400">
+                            Actualizado: <span id="lastUpdated" class="text-slate-200 font-medium">Iniciando...</span>
                         </p>
                     </div>
                 </div>
             </div>
 
-            <!-- Controles de Actualización Automática y Audio -->
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <!-- Controles de actualización y sonido -->
+            <div class="flex flex-wrap items-center gap-2">
                 <!-- Cuenta regresiva -->
-                <div class="flex items-center gap-2 bg-bgDark/80 border border-slate-700/70 rounded-xl px-3 py-1.5 text-xs">
-                    <span class="text-slate-400">Próxima:</span>
-                    <span id="countdownDisplay" class="font-mono font-semibold text-accentBright min-w-[36px] text-center">60s</span>
+                <div class="flex items-center gap-1.5 bg-slateBg border border-slate-700/70 rounded-xl px-2.5 py-1.5 text-xs">
+                    <span class="text-slate-400">Auto:</span>
+                    <span id="countdownDisplay" class="font-mono font-bold text-violetGlow min-w-[32px] text-center">60s</span>
                 </div>
 
-                <!-- Selector de intervalo -->
-                <select id="intervalSelect" aria-label="Intervalo de actualización" class="bg-bgDark border border-slate-700/70 hover:border-accent/60 focus:border-accent focus:outline-none rounded-xl px-3 py-1.5 text-xs text-slate-200 cursor-pointer transition">
-                    <option value="30">Cada 30s</option>
-                    <option value="60" selected>Cada 60s</option>
-                    <option value="300">Cada 5 min</option>
+                <!-- Intervalo -->
+                <select id="intervalSelect" aria-label="Intervalo de actualización" class="bg-slateBg border border-slate-700/70 hover:border-violetAccent/60 focus:border-violetAccent focus:outline-none rounded-xl px-2.5 py-1.5 text-xs text-slate-200 cursor-pointer">
+                    <option value="30">30 seg</option>
+                    <option value="60" selected>60 seg</option>
+                    <option value="300">5 min</option>
                     <option value="0">Pausado</option>
                 </select>
 
-                <!-- Botón Alerta Sonora -->
-                <button id="soundToggleBtn" type="button" title="Activar o desactivar alerta sonora para sismos nuevos" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-700/70 bg-bgDark text-slate-300 hover:border-accent/60 hover:text-white transition">
+                <!-- Alerta sonora -->
+                <button id="soundToggleBtn" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium border border-slate-700/70 bg-slateBg text-slate-300 hover:border-violetAccent/60 transition">
                     <svg id="soundIconOff" class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
                         <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
                     </svg>
-                    <svg id="soundIconOn" class="w-4 h-4 text-accentBright hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <svg id="soundIconOn" class="w-4 h-4 text-violetGlow hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
                     </svg>
-                    <span id="soundLabel">Sonido: OFF</span>
+                    <span id="soundLabel">Sonido</span>
                 </button>
 
-                <!-- Botón Actualizar Ahora -->
-                <button id="refreshBtn" type="button" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-accent to-accentBright hover:opacity-90 active:scale-95 text-white shadow-md shadow-accent/25 transition">
-                    <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <!-- Botón Actualizar ahora -->
+                <button id="refreshBtn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-violetAccent to-violetGlow hover:opacity-90 active:scale-95 text-white shadow-md shadow-violetAccent/25 transition ml-auto sm:ml-0">
+                    <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                     </svg>
-                    <span>Actualizar ahora</span>
+                    <span>Actualizar</span>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- CONTENEDOR PRINCIPAL -->
-    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 py-4 flex flex-col gap-4">
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-4 py-3 flex flex-col gap-3">
 
-        <!-- Banner de Notificación (Sismo nuevo o Errores) -->
-        <div id="statusBanner" class="hidden rounded-xl px-4 py-3 text-sm flex items-center justify-between gap-3 border transition-all">
-            <div class="flex items-center gap-2.5">
-                <span id="statusBannerIcon" class="text-lg"></span>
+        <!-- Banner de notificación (sismo nuevo o error de red) -->
+        <div id="statusBanner" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm flex items-center justify-between gap-3 border">
+            <div class="flex items-center gap-2">
+                <span id="statusBannerIcon"></span>
                 <span id="statusBannerText" class="font-medium"></span>
             </div>
-            <button id="statusBannerAction" type="button" class="hidden px-3 py-1 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 transition">Reintentar</button>
+            <button id="statusBannerAction" type="button" class="hidden px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 transition">Reintentar</button>
         </div>
 
         <!-- BARRA DE FILTROS -->
-        <section class="bg-panelDark border border-slate-800/80 rounded-2xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-md">
-            
-            <!-- Filtro de Región -->
-            <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Región:</span>
-                <div class="inline-flex bg-bgDark p-1 rounded-xl border border-slate-800">
-                    <button type="button" data-region="mexico" class="region-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-accent text-white shadow">
+        <section class="bg-slatePanel border border-slate-800/80 rounded-2xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-2.5 shadow">
+            <!-- Región -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <div class="inline-flex bg-slateBg p-1 rounded-xl border border-slate-800 w-full sm:w-auto">
+                    <button type="button" data-region="mexico" class="region-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-violetAccent text-white shadow">
                         🇲🇽 México y alrededores
                     </button>
-                    <button type="button" data-region="world" class="region-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
+                    <button type="button" data-region="world" class="region-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-white">
                         🌎 Todo el mundo
                     </button>
                 </div>
             </div>
 
-            <!-- Filtro de Rango de Tiempo y Magnitud -->
-            <div class="flex flex-wrap items-center gap-3">
-                <div class="flex items-center gap-2">
-                    <label for="timeRangeSelect" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Periodo:</label>
-                    <select id="timeRangeSelect" class="bg-bgDark border border-slate-700/70 hover:border-accent/60 focus:border-accent focus:outline-none rounded-xl px-3 py-1.5 text-xs text-slate-200 cursor-pointer">
-                        <option value="hour">Última hora</option>
-                        <option value="day">Últimas 24 horas</option>
-                        <option value="week" selected>Últimos 7 días</option>
-                    </select>
-                </div>
+            <!-- Rango de tiempo y Magnitud mínima -->
+            <div class="grid grid-cols-2 sm:flex items-center gap-2">
+                <select id="timeRangeSelect" aria-label="Rango de tiempo" class="bg-slateBg border border-slate-700/70 focus:border-violetAccent focus:outline-none rounded-xl px-2.5 py-1.5 text-xs text-slate-200 cursor-pointer">
+                    <option value="hour">Última hora</option>
+                    <option value="day">Últimas 24h</option>
+                    <option value="week" selected>Últimos 7 días</option>
+                </select>
 
-                <div class="flex items-center gap-2">
-                    <label for="minMagSelect" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Magnitud:</label>
-                    <select id="minMagSelect" class="bg-bgDark border border-slate-700/70 hover:border-accent/60 focus:border-accent focus:outline-none rounded-xl px-3 py-1.5 text-xs text-slate-200 cursor-pointer">
-                        <option value="0" selected>Todas</option>
-                        <option value="2.5">M 2.5+</option>
-                        <option value="4.0">M 4.0+</option>
-                        <option value="5.0">M 5.0+</option>
-                    </select>
-                </div>
+                <select id="minMagSelect" aria-label="Magnitud mínima" class="bg-slateBg border border-slate-700/70 focus:border-violetAccent focus:outline-none rounded-xl px-2.5 py-1.5 text-xs text-slate-200 cursor-pointer">
+                    <option value="0" selected>Todas las mag.</option>
+                    <option value="2.5">M 2.5+</option>
+                    <option value="4.0">M 4.0+</option>
+                    <option value="5.0">M 5.0+</option>
+                </select>
             </div>
         </section>
 
-        <!-- PANEL DE ESTADÍSTICAS RÁPIDAS (KPIs) -->
-        <section class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <!-- KPI 1: Total de sismos -->
-            <div class="bg-panelDark border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between shadow-md">
-                <div>
-                    <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total de Sismos</p>
-                    <p id="kpiTotal" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">--</p>
-                    <p id="kpiTotalSub" class="text-xs text-slate-400 mt-0.5">En la región y periodo actual</p>
+        <!-- ÁREA PRINCIPAL: MAPA SIEMPRE ARRIBA EN MÓVIL + LISTA SINCRONIZADA -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+            
+            <!-- MAPA INTERACTIVO (8 columnas en escritorio, primero en móvil) -->
+            <div id="mapSection" class="lg:col-span-8 bg-slatePanel border border-slate-800/80 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+                <div id="map-container">
+                    <div id="map"></div>
+
+                    <!-- Indicador de carga sobre el mapa -->
+                    <div id="mapLoader" class="hidden absolute inset-0 z-20 bg-slateBg/65 backdrop-blur-[2px] flex items-center justify-center">
+                        <div class="bg-slatePanel border border-violetAccent/40 rounded-2xl px-4 py-2.5 flex items-center gap-2.5 shadow-2xl">
+                            <div class="w-4 h-4 border-2 border-violetGlow border-t-transparent rounded-full animate-spin"></div>
+                            <span class="text-xs sm:text-sm font-medium text-slate-200">Cargando sismos del USGS...</span>
+                        </div>
+                    </div>
+
+                    <!-- Leyenda flotante compacta -->
+                    <div class="absolute bottom-3 left-3 z-20 bg-slatePanel/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-2.5 py-2 shadow-lg pointer-events-auto">
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">Magnitud</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-1 gap-x-3 gap-y-1 text-[11px] text-slate-300">
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span><span>&lt; 3.0</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#eab308]"></span><span>3.0–4.4</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#f97316]"></span><span>4.5–5.9</span></div>
+                            <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-[#ef4444] ring-1 ring-red-400"></span><span>6.0+</span></div>
+                        </div>
+                    </div>
                 </div>
-                <div class="w-11 h-11 rounded-xl bg-accent/15 border border-accent/30 flex items-center justify-center text-accentBright">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            </div>
+
+            <!-- LISTA INTERACTIVA DE SISMOS (4 columnas en escritorio) -->
+            <aside class="lg:col-span-4 bg-slatePanel border border-slate-800/80 rounded-2xl flex flex-col overflow-hidden shadow-xl max-h-[460px] lg:max-h-[600px]">
+                <div class="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between bg-slateCard/50">
+                    <div>
+                        <h2 class="text-sm font-bold text-white">Sismos Recientes</h2>
+                        <p class="text-[11px] text-slate-400">Toca un sismo para verlo en el mapa</p>
+                    </div>
+                    <span id="listCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-violetAccent/20 text-violetGlow border border-violetAccent/30">
+                        0
+                    </span>
+                </div>
+
+                <div id="quakeList" class="flex-1 overflow-y-auto p-2 space-y-1.5">
+                    <div class="p-6 text-center text-slate-400 text-xs">
+                        Cargando actividad sísmica...
+                    </div>
+                </div>
+            </aside>
+        </section>
+
+        <!-- PANEL DE KPIs RÁPIDOS -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <!-- Total -->
+            <div class="bg-slatePanel border border-slate-800/80 rounded-2xl p-3.5 flex items-center justify-between shadow">
+                <div>
+                    <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Sismos Filtrados</p>
+                    <p id="kpiTotal" class="text-2xl font-extrabold text-white mt-0.5">--</p>
+                    <p id="kpiTotalSub" class="text-[11px] text-slate-400">México y alrededores</p>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-violetAccent/15 border border-violetAccent/30 flex items-center justify-center text-violetGlow">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
                     </svg>
                 </div>
             </div>
 
-            <!-- KPI 2: Magnitud Máxima -->
-            <div class="bg-panelDark border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between shadow-md">
+            <!-- Magnitud Máxima -->
+            <div class="bg-slatePanel border border-slate-800/80 rounded-2xl p-3.5 flex items-center justify-between shadow">
                 <div class="min-w-0 pr-2">
-                    <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Magnitud Máxima</p>
-                    <p id="kpiMaxMag" class="text-2xl sm:text-3xl font-extrabold text-white mt-1">--</p>
-                    <p id="kpiMaxPlace" class="text-xs text-slate-400 mt-0.5 truncate">Sin registros</p>
+                    <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Magnitud Máxima</p>
+                    <p id="kpiMaxMag" class="text-2xl font-extrabold text-white mt-0.5">--</p>
+                    <p id="kpiMaxPlace" class="text-[11px] text-slate-400 truncate">Sin registros</p>
                 </div>
-                <div class="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400 shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <div class="w-10 h-10 rounded-xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                     </svg>
                 </div>
             </div>
 
-            <!-- KPI 3: Sismo Más Reciente -->
-            <div class="bg-panelDark border border-slate-800/80 rounded-2xl p-4 flex items-center justify-between shadow-md">
+            <!-- Último Sismo -->
+            <div class="bg-slatePanel border border-slate-800/80 rounded-2xl p-3.5 flex items-center justify-between shadow">
                 <div class="min-w-0 pr-2">
-                    <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Sismo Más Reciente</p>
-                    <div class="flex items-baseline gap-2 mt-1">
-                        <span id="kpiLatestMag" class="text-2xl sm:text-3xl font-extrabold text-white">--</span>
-                        <span id="kpiLatestTime" class="text-xs font-medium text-accentBright"></span>
+                    <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Último Sismo</p>
+                    <div class="flex items-baseline gap-2 mt-0.5">
+                        <span id="kpiLatestMag" class="text-2xl font-extrabold text-white">--</span>
+                        <span id="kpiLatestTime" class="text-[11px] font-semibold text-violetGlow"></span>
                     </div>
-                    <p id="kpiLatestPlace" class="text-xs text-slate-400 mt-0.5 truncate">Sin registros</p>
+                    <p id="kpiLatestPlace" class="text-[11px] text-slate-400 truncate">Sin registros</p>
                 </div>
-                <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                 </div>
             </div>
         </section>
-
-        <!-- ÁREA PRINCIPAL: MAPA + LISTA LATERAL -->
-        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 min-h-[540px]">
-            
-            <!-- MAPA INTERACTIVO (8 columnas en desktop) -->
-            <div class="lg:col-span-8 bg-panelDark border border-slate-800/80 rounded-2xl overflow-hidden relative shadow-xl min-h-[420px] lg:min-h-[580px]">
-                <div id="map" class="w-full h-full min-h-[420px] lg:min-h-[580px] z-10"></div>
-
-                <!-- Overlay de Carga sobre el mapa -->
-                <div id="mapLoader" class="hidden absolute inset-0 z-20 bg-bgDark/60 backdrop-blur-[2px] flex items-center justify-center">
-                    <div class="bg-panelDark border border-accent/40 rounded-2xl px-5 py-3 flex items-center gap-3 shadow-2xl">
-                        <div class="w-5 h-5 border-2 border-accentBright border-t-transparent rounded-full animate-spin"></div>
-                        <span class="text-sm font-medium text-slate-200">Sincronizando datos del USGS...</span>
-                    </div>
-                </div>
-
-                <!-- Leyenda Flotante de Magnitudes -->
-                <div class="absolute bottom-4 left-4 z-20 bg-panelDark/90 backdrop-blur-md border border-slate-700/80 rounded-xl p-3 shadow-xl pointer-events-auto">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-2">Escala de Magnitud</p>
-                    <div class="flex flex-col gap-1.5 text-xs text-slate-300">
-                        <div class="flex items-center gap-2">
-                            <span class="w-3 h-3 rounded-full bg-[#22c55e] inline-block shadow-sm"></span>
-                            <span>&lt; 3.0 (Menor)</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="w-3.5 h-3.5 rounded-full bg-[#eab308] inline-block shadow-sm"></span>
-                            <span>3.0 – 4.4 (Ligero)</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="w-4 h-4 rounded-full bg-[#f97316] inline-block shadow-sm"></span>
-                            <span>4.5 – 5.9 (Moderado)</span>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <span class="w-4 h-4 rounded-full bg-[#ef4444] inline-block ring-2 ring-red-400/50"></span>
-                            <span>6.0+ (Fuerte)</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- LISTA LATERAL DE SISMOS (4 columnas en desktop) -->
-            <aside class="lg:col-span-4 bg-panelDark border border-slate-800/80 rounded-2xl flex flex-col overflow-hidden shadow-xl max-h-[580px]">
-                <div class="px-4 py-3.5 border-b border-slate-800/80 flex items-center justify-between bg-panelLight/40">
-                    <div>
-                        <h2 class="text-sm font-bold text-white">Sismos Recientes</h2>
-                        <p class="text-[11px] text-slate-400">Haz clic para enfocar en el mapa</p>
-                    </div>
-                    <span id="listCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent/20 text-accentBright border border-accent/30">
-                        0
-                    </span>
-                </div>
-
-                <!-- Contenedor con scroll de la lista -->
-                <div id="quakeList" class="flex-1 overflow-y-auto divide-y divide-slate-800/60 p-2 space-y-1.5">
-                    <!-- Elementos generados dinámicamente -->
-                    <div class="p-8 text-center text-slate-400 text-sm">
-                        Cargando actividad sísmica...
-                    </div>
-                </div>
-            </aside>
-
-        </section>
     </main>
 
     <!-- PIE DE PÁGINA -->
-    <footer class="border-t border-slate-800/80 bg-panelDark/60 mt-auto">
-        <div class="max-w-[1600px] mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+    <footer class="border-t border-slate-800/80 bg-slatePanel/60 mt-auto">
+        <div class="max-w-[1600px] mx-auto px-4 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400 text-center sm:text-left">
             <p>
-                Fuente de datos: <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer" class="text-accentBright hover:underline font-medium">U.S. Geological Survey (USGS)</a> — Feed GeoJSON en tiempo real.
+                Datos en tiempo real: <a href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer" class="text-violetGlow hover:underline font-medium">U.S. Geological Survey (USGS)</a> · Mapas gratuitos sin API key.
             </p>
-            <p class="text-center sm:text-right text-slate-500">
-                Aviso: Esta herramienta es meramente informativa y <strong>no sustituye a una alerta sísmica oficial</strong> ni a los reportes de Protección Civil o el SSN.
+            <p class="text-slate-500">
+                Herramienta informativa; no sustituye alertas sísmicas oficiales.
             </p>
         </div>
     </footer>
 
-    <!-- Leaflet JS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Leaflet 1.9.4 JS (CDN público unpkg, sin API key) -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
-    <!-- Lógica de la Aplicación -->
+    <!-- Lógica de la aplicación -->
     <script>
         /**
-         * MONITOR SÍSMICO EN VIVO
-         * Conecta con la API GeoJSON pública de USGS, gestiona filtros,
-         * actualización automática, mapa Leaflet y alertas sonoras con Web Audio API.
+         * MONITOR SÍSMICO EN VIVO (100% libre de API keys)
+         * Diseñado para GitHub Pages y dispositivos móviles.
          */
 
         // ==========================================
-        // 1. ESTADO GLOBAL Y CONFIGURACIÓN
+        // 1. CONFIGURACIÓN Y ESTADO
         // ==========================================
-        const API_ENDPOINTS = {
+        const USGS_FEEDS = {
             hour: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_hour.geojson',
-            day: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson',
+            day:  'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson',
             week: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_week.geojson'
         };
 
-        // Bounding Box aproximado para México y alrededores
+        // Bounding box aproximado para México y alrededores
         const MEXICO_BOUNDS = {
-            minLat: 14.0,
-            maxLat: 33.0,
-            minLon: -118.0,
-            maxLon: -86.0
+            minLat: 13.0,
+            maxLat: 34.0,
+            minLng: -119.0,
+            maxLng: -85.0
         };
 
         const state = {
             region: 'mexico',       // 'mexico' | 'world'
             timeRange: 'week',      // 'hour' | 'day' | 'week'
-            minMag: 0,              // 0, 2.5, 4.0, 5.0
+            minMag: 0,
             refreshInterval: 60,    // segundos (0 = pausado)
             countdown: 60,
             soundEnabled: false,
-            rawFeatures: [],        // Todos los sismos descargados del feed
-            filteredFeatures: [],   // Sismos tras aplicar región y magnitud
-            knownIds: new Set(),    // IDs conocidos para detectar sismos nuevos
+            rawFeatures: [],
+            filteredFeatures: [],
+            knownIds: new Set(),
             isFirstLoad: true,
-            selectedQuakeId: null,
+            selectedId: null,
             timerId: null
         };
 
-        // Referencias al mapa y capas de Leaflet
-        let map;
-        let markersLayer;
-        let pulseLayer;
-        const markerMap = new Map(); // id -> L.CircleMarker
-
-        // Contexto de Web Audio API (se inicializa tras interacción del usuario)
+        let map = null;
+        let markersLayer = null;
+        let pulseLayer = null;
+        const markerById = new Map();
         let audioCtx = null;
 
-        // ==========================================
-        // 2. REFERENCIAS AL DOM
-        // ==========================================
+        // Referencias DOM
         const dom = {
             lastUpdated: document.getElementById('lastUpdated'),
             countdownDisplay: document.getElementById('countdownDisplay'),
@@ -435,78 +462,110 @@
             regionBtns: document.querySelectorAll('.region-btn'),
             timeRangeSelect: document.getElementById('timeRangeSelect'),
             minMagSelect: document.getElementById('minMagSelect'),
+            mapSection: document.getElementById('mapSection'),
+            mapLoader: document.getElementById('mapLoader'),
+            quakeList: document.getElementById('quakeList'),
+            listCountBadge: document.getElementById('listCountBadge'),
             kpiTotal: document.getElementById('kpiTotal'),
             kpiTotalSub: document.getElementById('kpiTotalSub'),
             kpiMaxMag: document.getElementById('kpiMaxMag'),
             kpiMaxPlace: document.getElementById('kpiMaxPlace'),
             kpiLatestMag: document.getElementById('kpiLatestMag'),
             kpiLatestTime: document.getElementById('kpiLatestTime'),
-            kpiLatestPlace: document.getElementById('kpiLatestPlace'),
-            mapLoader: document.getElementById('mapLoader'),
-            quakeList: document.getElementById('quakeList'),
-            listCountBadge: document.getElementById('listCountBadge')
+            kpiLatestPlace: document.getElementById('kpiLatestPlace')
         };
 
         // ==========================================
-        // 3. INICIALIZACIÓN DEL MAPA (LEAFLET)
+        // 2. INICIALIZACIÓN DEL MAPA (SIN API KEYS)
         // ==========================================
         function initMap() {
+            // 1. Capa principal: CartoDB Dark Matter (100% gratis, sin API key)
+            const darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; OpenStreetMap &copy; CARTO',
+                subdomains: 'abcd',
+                maxZoom: 19
+            });
+
+            // 2. Capa alternativa: OpenStreetMap Estándar (100% gratis, sin API key)
+            const osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 19
+            });
+
+            // 3. Capa alternativa: Esri World Imagery Satelital (100% gratis, sin API key)
+            const esriSatLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri',
+                maxZoom: 18
+            });
+
+            // Crear instancia del mapa centrada en México
             map = L.map('map', {
-                center: [23.6345, -102.5528], // Centro de México
+                center: [23.2, -102.0],
                 zoom: 5,
                 minZoom: 2,
                 worldCopyJump: true,
-                zoomControl: true
+                layers: [darkLayer]
             });
 
-            // Mapa base oscuro CartoDB Dark Matter
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-                subdomains: 'abcd',
-                maxZoom: 18
-            }).addTo(map);
+            // Selector visible de capas en el mapa
+            const baseMaps = {
+                '🌙 Oscuro (CartoDB)': darkLayer,
+                '🗺️ Estándar (OSM)': osmLayer,
+                '🛰️ Satélite (Esri)': esriSatLayer
+            };
+            L.control.layers(baseMaps, null, { position: 'topright', collapsed: true }).addTo(map);
 
+            // Grupos de capas para pulso y marcadores
             pulseLayer = L.layerGroup().addTo(map);
             markersLayer = L.layerGroup().addTo(map);
+
+            // Asegurar renderizado correcto en móviles al cargar y rotar
+            const fixMapSize = () => {
+                if (map) map.invalidateSize();
+            };
+            setTimeout(fixMapSize, 150);
+            setTimeout(fixMapSize, 600);
+            window.addEventListener('resize', fixMapSize);
+            window.addEventListener('orientationchange', () => setTimeout(fixMapSize, 250));
         }
 
-        function centerMapByRegion(region) {
+        function centerMapForRegion(region) {
             if (!map) return;
             if (region === 'mexico') {
-                map.flyTo([23.0, -102.0], 5, { duration: 1.0 });
+                map.flyTo([23.2, -102.0], 5, { duration: 0.9 });
             } else {
-                map.flyTo([20.0, 0.0], 2, { duration: 1.0 });
+                map.flyTo([18.0, 0.0], 2, { duration: 0.9 });
             }
         }
 
         // ==========================================
-        // 4. UTILIDADES DE FORMATO Y COLOR
+        // 3. UTILIDADES DE COLOR Y FORMATO
         // ==========================================
-        function getMagnitudeColor(mag) {
+        function getMagColor(mag) {
             if (mag >= 6.0) return '#ef4444'; // Rojo
             if (mag >= 4.5) return '#f97316'; // Naranja
             if (mag >= 3.0) return '#eab308'; // Amarillo
             return '#22c55e';                 // Verde
         }
 
-        function getMagnitudeRadius(mag) {
+        function getMagRadius(mag) {
             const safeMag = Math.max(0.5, mag || 0.5);
-            return Math.min(24, Math.max(5, safeMag * 3.1));
+            return Math.min(22, Math.max(5.5, safeMag * 3.0));
         }
 
-        function formatRelativeTime(timestamp) {
-            const diffSec = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
-            if (diffSec < 60) return `hace ${diffSec} seg`;
-            const diffMin = Math.floor(diffSec / 60);
-            if (diffMin < 60) return `hace ${diffMin} min`;
-            const diffHours = Math.floor(diffMin / 60);
-            if (diffHours < 24) return `hace ${diffHours} h`;
-            const diffDays = Math.floor(diffHours / 24);
-            return `hace ${diffDays} d`;
+        function formatRelativeTime(ms) {
+            const sec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+            if (sec < 60) return `hace ${sec}s`;
+            const min = Math.floor(sec / 60);
+            if (min < 60) return `hace ${min} min`;
+            const hrs = Math.floor(min / 60);
+            if (hrs < 24) return `hace ${hrs} h`;
+            const days = Math.floor(hrs / 24);
+            return `hace ${days} d`;
         }
 
-        function formatLocalDateTime(timestamp) {
-            return new Date(timestamp).toLocaleString('es-MX', {
+        function formatLocalDate(ms) {
+            return new Date(ms).toLocaleString('es-MX', {
                 day: '2-digit',
                 month: 'short',
                 year: 'numeric',
@@ -517,54 +576,54 @@
         }
 
         // ==========================================
-        // 5. ALERTA SONORA (WEB AUDIO API)
+        // 4. ALERTA SONORA (WEB AUDIO API)
         // ==========================================
-        function playAlertSound() {
+        function playSonarAlert() {
             if (!state.soundEnabled) return;
             try {
                 if (!audioCtx) {
-                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                    audioCtx = new AudioContextClass();
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioCtx();
                 }
                 if (audioCtx.state === 'suspended') {
                     audioCtx.resume();
                 }
-
                 const now = audioCtx.currentTime;
-                // Doble pulso suave tipo sonar de centro de monitoreo
-                [0, 0.22].forEach((offset, idx) => {
+                [0, 0.22].forEach((delay, i) => {
                     const osc = audioCtx.createOscillator();
                     const gain = audioCtx.createGain();
                     osc.type = 'sine';
-                    osc.frequency.setValueAtTime(idx === 0 ? 660 : 880, now + offset);
-
-                    gain.gain.setValueAtTime(0.001, now + offset);
-                    gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.03);
-                    gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.2);
-
+                    osc.frequency.setValueAtTime(i === 0 ? 660 : 880, now + delay);
+                    gain.gain.setValueAtTime(0.001, now + delay);
+                    gain.gain.exponentialRampToValueAtTime(0.18, now + delay + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.2);
                     osc.connect(gain);
                     gain.connect(audioCtx.destination);
-                    osc.start(now + offset);
-                    osc.stop(now + offset + 0.22);
+                    osc.start(now + delay);
+                    osc.stop(now + delay + 0.22);
                 });
-            } catch (err) {
-                console.warn('No se pudo reproducir el sonido:', err);
+            } catch (e) {
+                console.warn('Audio no disponible:', e);
             }
         }
 
         // ==========================================
-        // 6. NOTIFICACIONES Y ERRORES EN UI
+        // 5. BANNER DE ESTADO
         // ==========================================
-        function showBanner(type, message, showRetry = false) {
-            dom.statusBanner.classList.remove('hidden', 'bg-red-500/15', 'border-red-500/40', 'text-red-200', 'bg-accent/15', 'border-accent/40', 'text-purple-200');
+        function showBanner(type, text, showRetry = false) {
+            dom.statusBanner.classList.remove(
+                'hidden',
+                'bg-red-500/15', 'border-red-500/40', 'text-red-200',
+                'bg-violetAccent/15', 'border-violetAccent/40', 'text-purple-200'
+            );
             if (type === 'error') {
                 dom.statusBanner.classList.add('bg-red-500/15', 'border-red-500/40', 'text-red-200');
                 dom.statusBannerIcon.textContent = '⚠️';
             } else {
-                dom.statusBanner.classList.add('bg-accent/15', 'border-accent/40', 'text-purple-200');
+                dom.statusBanner.classList.add('bg-violetAccent/15', 'border-violetAccent/40', 'text-purple-200');
                 dom.statusBannerIcon.textContent = '🔔';
             }
-            dom.statusBannerText.textContent = message;
+            dom.statusBannerText.textContent = text;
             dom.statusBannerAction.classList.toggle('hidden', !showRetry);
         }
 
@@ -573,19 +632,16 @@
         }
 
         // ==========================================
-        // 7. OBTENCIÓN DE DATOS (USGS API)
+        // 6. DESCARGA DE DATOS USGS (SIN API KEY)
         // ==========================================
-        async function fetchEarthquakes(isAutoRefresh = false) {
-            const url = API_ENDPOINTS[state.timeRange];
-            setLoadingState(true);
+        async function fetchEarthquakes(isAuto = false) {
+            const url = USGS_FEEDS[state.timeRange];
+            setLoading(true);
 
             try {
-                const response = await fetch(url, { cache: 'no-store' });
-                if (!response.ok) {
-                    throw new Error(`Error HTTP ${response.status} al consultar USGS`);
-                }
-
-                const data = await response.json();
+                const res = await fetch(url, { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
                 const features = Array.isArray(data.features) ? data.features : [];
 
                 // Ordenar del más reciente al más antiguo
@@ -594,91 +650,78 @@
                 state.rawFeatures = features;
                 hideBanner();
 
-                // Actualizar hora de última sincronización
                 dom.lastUpdated.textContent = new Date().toLocaleTimeString('es-MX', {
                     hour: '2-digit',
                     minute: '2-digit',
                     second: '2-digit'
                 });
 
-                // Aplicar filtros y renderizar
-                applyFiltersAndRender(isAutoRefresh);
-
-            } catch (error) {
-                console.error('Error al obtener datos sísmicos:', error);
-                showBanner('error', 'No se pudieron obtener los datos del USGS. Verifica tu conexión e intenta nuevamente.', true);
+                applyFiltersAndRender(isAuto);
+            } catch (err) {
+                console.error('Error al consultar USGS:', err);
+                showBanner('error', 'No se pudieron cargar los sismos del USGS. Revisa tu conexión.', true);
             } finally {
-                setLoadingState(false);
+                setLoading(false);
                 resetCountdown();
             }
         }
 
-        function setLoadingState(isLoading) {
-            dom.mapLoader.classList.toggle('hidden', !isLoading);
-            dom.refreshBtn.disabled = isLoading;
-            if (isLoading) {
-                dom.refreshIcon.classList.add('animate-spin');
-            } else {
-                dom.refreshIcon.classList.remove('animate-spin');
-            }
+        function setLoading(loading) {
+            dom.mapLoader.classList.toggle('hidden', !loading);
+            dom.refreshBtn.disabled = loading;
+            dom.refreshIcon.classList.toggle('animate-spin', loading);
         }
 
         // ==========================================
-        // 8. FILTRADO Y DETECCIÓN DE SISMOS NUEVOS
+        // 7. FILTRADO Y RENDERIZADO
         // ==========================================
-        function applyFiltersAndRender(isAutoRefresh = false) {
+        function applyFiltersAndRender(isAuto = false) {
             const filtered = state.rawFeatures.filter(f => {
                 const mag = f.properties.mag;
-                if (mag === null || mag === undefined) return false;
-                if (mag < state.minMag) return false;
+                if (mag === null || mag === undefined || mag < state.minMag) return false;
 
                 if (state.region === 'mexico') {
-                    const [lon, lat] = f.geometry.coordinates;
+                    const [lng, lat] = f.geometry.coordinates;
                     return (
                         lat >= MEXICO_BOUNDS.minLat &&
                         lat <= MEXICO_BOUNDS.maxLat &&
-                        lon >= MEXICO_BOUNDS.minLon &&
-                        lon <= MEXICO_BOUNDS.maxLon
+                        lng >= MEXICO_BOUNDS.minLng &&
+                        lng <= MEXICO_BOUNDS.maxLng
                     );
                 }
                 return true;
             });
 
-            // Detectar sismos nuevos en actualizaciones automáticas
-            if (!state.isFirstLoad && isAutoRefresh) {
-                const newQuakes = filtered.filter(f => !state.knownIds.has(f.id));
-                if (newQuakes.length > 0) {
-                    const newest = newQuakes[0];
-                    const magTxt = (newest.properties.mag || 0).toFixed(1);
-                    const placeTxt = newest.properties.place || 'Ubicación desconocida';
+            // Detectar nuevos sismos en actualizaciones automáticas
+            if (!state.isFirstLoad && isAuto) {
+                const nuevos = filtered.filter(f => !state.knownIds.has(f.id));
+                if (nuevos.length > 0) {
+                    const top = nuevos[0];
+                    const magTxt = (top.properties.mag || 0).toFixed(1);
+                    const placeTxt = top.properties.place || 'Ubicación desconocida';
                     showBanner('info', `Nuevo sismo detectado: M ${magTxt} — ${placeTxt}`);
-                    playAlertSound();
-                    setTimeout(() => hideBanner(), 10000);
+                    playSonarAlert();
+                    setTimeout(hideBanner, 10000);
                 }
             }
 
-            // Actualizar conjunto de IDs conocidos
             filtered.forEach(f => state.knownIds.add(f.id));
             state.isFirstLoad = false;
             state.filteredFeatures = filtered;
 
             renderKPIs(filtered);
-            renderMapMarkers(filtered);
-            renderQuakeList(filtered);
+            renderMarkers(filtered);
+            renderList(filtered);
         }
 
-        // ==========================================
-        // 9. RENDERIZADO DE KPIs, MAPA Y LISTA
-        // ==========================================
         function renderKPIs(quakes) {
             dom.kpiTotal.textContent = quakes.length.toLocaleString('es-MX');
-            const regionText = state.region === 'mexico' ? 'México y alrededores' : 'Todo el mundo';
-            dom.kpiTotalSub.textContent = regionText;
+            dom.kpiTotalSub.textContent = state.region === 'mexico' ? 'México y alrededores' : 'Todo el mundo';
 
             if (quakes.length === 0) {
                 dom.kpiMaxMag.textContent = '--';
                 dom.kpiMaxMag.style.color = '#ffffff';
-                dom.kpiMaxPlace.textContent = 'Sin sismos con estos filtros';
+                dom.kpiMaxPlace.textContent = 'Sin registros';
                 dom.kpiLatestMag.textContent = '--';
                 dom.kpiLatestMag.style.color = '#ffffff';
                 dom.kpiLatestTime.textContent = '';
@@ -687,189 +730,170 @@
             }
 
             // Magnitud máxima
-            let maxQuake = quakes[0];
+            let maxQ = quakes[0];
             for (const q of quakes) {
-                if ((q.properties.mag || 0) > (maxQuake.properties.mag || 0)) {
-                    maxQuake = q;
-                }
+                if ((q.properties.mag || 0) > (maxQ.properties.mag || 0)) maxQ = q;
             }
-            const maxMagVal = (maxQuake.properties.mag || 0).toFixed(1);
-            dom.kpiMaxMag.textContent = `M ${maxMagVal}`;
-            dom.kpiMaxMag.style.color = getMagnitudeColor(maxQuake.properties.mag);
-            dom.kpiMaxPlace.textContent = maxQuake.properties.place || 'Ubicación desconocida';
+            dom.kpiMaxMag.textContent = `M ${(maxQ.properties.mag || 0).toFixed(1)}`;
+            dom.kpiMaxMag.style.color = getMagColor(maxQ.properties.mag);
+            dom.kpiMaxPlace.textContent = maxQ.properties.place || 'Ubicación desconocida';
 
-            // Sismo más reciente (índice 0 porque ya está ordenado)
+            // Último sismo
             const latest = quakes[0];
-            const latestMagVal = (latest.properties.mag || 0).toFixed(1);
-            dom.kpiLatestMag.textContent = `M ${latestMagVal}`;
-            dom.kpiLatestMag.style.color = getMagnitudeColor(latest.properties.mag);
+            dom.kpiLatestMag.textContent = `M ${(latest.properties.mag || 0).toFixed(1)}`;
+            dom.kpiLatestMag.style.color = getMagColor(latest.properties.mag);
             dom.kpiLatestTime.textContent = formatRelativeTime(latest.properties.time);
             dom.kpiLatestPlace.textContent = latest.properties.place || 'Ubicación desconocida';
         }
 
-        function renderMapMarkers(quakes) {
+        function renderMarkers(quakes) {
             markersLayer.clearLayers();
             pulseLayer.clearLayers();
-            markerMap.clear();
+            markerById.clear();
 
-            quakes.forEach((quake, index) => {
-                const [lon, lat, depth] = quake.geometry.coordinates;
-                const mag = quake.properties.mag || 0;
-                const color = getMagnitudeColor(mag);
-                const radius = getMagnitudeRadius(mag);
+            quakes.forEach((q, idx) => {
+                const [lng, lat, depth] = q.geometry.coordinates;
+                const mag = q.properties.mag || 0;
+                const color = getMagColor(mag);
+                const radius = getMagRadius(mag);
 
-                // Efecto de pulso para el sismo más reciente
-                if (index === 0) {
+                // Pulso animado en el sismo más reciente
+                if (idx === 0) {
                     const pulseIcon = L.divIcon({
-                        className: 'custom-pulse-wrapper',
-                        html: `<div class="pulse-ring" style="--pulse-color: ${color};"></div>`,
-                        iconSize: [36, 36],
-                        iconAnchor: [18, 18]
+                        className: 'quake-pulse-wrapper',
+                        html: `<div class="quake-pulse" style="--pulse-color:${color};"></div>`,
+                        iconSize: [38, 38],
+                        iconAnchor: [19, 19]
                     });
-                    L.marker([lat, lon], { icon: pulseIcon, interactive: false }).addTo(pulseLayer);
+                    L.marker([lat, lng], { icon: pulseIcon, interactive: false }).addTo(pulseLayer);
                 }
 
-                const marker = L.circleMarker([lat, lon], {
-                    radius: radius,
+                const marker = L.circleMarker([lat, lng], {
+                    radius,
                     fillColor: color,
-                    color: '#0b0d17',
+                    color: '#090b14',
                     weight: 1.5,
                     opacity: 1,
-                    fillOpacity: 0.82
+                    fillOpacity: 0.85
                 });
 
                 const popupHtml = `
-                    <div class="min-w-[220px] p-1 font-sans">
-                        <div class="flex items-center justify-between gap-2 mb-2">
-                            <span class="px-2.5 py-0.5 rounded-lg text-sm font-extrabold text-slate-950" style="background-color: ${color};">
+                    <div class="min-w-[210px] font-sans">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold text-slate-950" style="background:${color};">
                                 M ${mag.toFixed(1)}
                             </span>
-                            <span class="text-[11px] text-slate-400">${formatRelativeTime(quake.properties.time)}</span>
+                            <span class="text-[11px] text-slate-400">${formatRelativeTime(q.properties.time)}</span>
                         </div>
-                        <h3 class="text-sm font-bold text-white leading-snug mb-2">
-                            ${quake.properties.place || 'Ubicación desconocida'}
-                        </h3>
-                        <div class="space-y-1 text-xs text-slate-300 border-t border-slate-700/70 pt-2">
-                            <p><span class="text-slate-400">Fecha/Hora:</span> ${formatLocalDateTime(quake.properties.time)}</p>
+                        <p class="text-xs sm:text-sm font-bold text-white leading-snug mb-2">
+                            ${q.properties.place || 'Ubicación desconocida'}
+                        </p>
+                        <div class="space-y-0.5 text-[11px] text-slate-300 border-t border-slate-700/70 pt-1.5">
+                            <p><span class="text-slate-400">Fecha:</span> ${formatLocalDate(q.properties.time)}</p>
                             <p><span class="text-slate-400">Profundidad:</span> ${depth !== undefined ? depth.toFixed(1) + ' km' : 'N/D'}</p>
-                            <p><span class="text-slate-400">Coordenadas:</span> ${lat.toFixed(3)}°, ${lon.toFixed(3)}°</p>
+                            <p><span class="text-slate-400">Ubicación:</span> ${lat.toFixed(2)}°, ${lng.toFixed(2)}°</p>
                         </div>
-                        ${quake.properties.url ? `
-                            <a href="${quake.properties.url}" target="_blank" rel="noopener noreferrer" class="mt-3 block w-full text-center py-1.5 px-3 rounded-lg bg-accent/20 hover:bg-accent/40 text-accentBright text-xs font-semibold border border-accent/40 transition">
-                                Ver reporte oficial en USGS ↗
+                        ${q.properties.url ? `
+                            <a href="${q.properties.url}" target="_blank" rel="noopener noreferrer" class="mt-2.5 block text-center py-1.5 px-2.5 rounded-lg bg-violetAccent/20 hover:bg-violetAccent/40 text-violetGlow text-[11px] font-semibold border border-violetAccent/40 transition">
+                                Ver reporte oficial USGS ↗
                             </a>
                         ` : ''}
                     </div>
                 `;
 
                 marker.bindPopup(popupHtml);
-                marker.on('click', () => {
-                    highlightListItem(quake.id);
-                });
-
+                marker.on('click', () => highlightItem(q.id));
                 marker.addTo(markersLayer);
-                markerMap.set(quake.id, marker);
+                markerById.set(q.id, marker);
             });
         }
 
-        function renderQuakeList(quakes) {
+        function renderList(quakes) {
             dom.listCountBadge.textContent = quakes.length;
             dom.quakeList.innerHTML = '';
 
             if (quakes.length === 0) {
                 dom.quakeList.innerHTML = `
-                    <div class="p-8 text-center flex flex-col items-center gap-2 text-slate-400">
-                        <span class="text-2xl">📡</span>
-                        <p class="text-sm font-medium text-slate-300">Sin actividad registrada</p>
-                        <p class="text-xs text-slate-500">Prueba ampliando el periodo de tiempo o cambiando la región a "Todo el mundo".</p>
+                    <div class="p-6 text-center text-slate-400">
+                        <p class="text-sm font-semibold text-slate-300">Sin sismos en este filtro</p>
+                        <p class="text-xs text-slate-500 mt-1">Prueba cambiando a "Todo el mundo" o reduciendo la magnitud mínima.</p>
                     </div>
                 `;
                 return;
             }
 
-            const fragment = document.createDocumentFragment();
+            const frag = document.createDocumentFragment();
+            quakes.forEach((q, idx) => {
+                const [, , depth] = q.geometry.coordinates;
+                const mag = q.properties.mag || 0;
+                const color = getMagColor(mag);
 
-            quakes.forEach((quake, index) => {
-                const [lon, lat, depth] = quake.geometry.coordinates;
-                const mag = quake.properties.mag || 0;
-                const color = getMagnitudeColor(mag);
-
-                const item = document.createElement('button');
-                item.type = 'button';
-                item.dataset.id = quake.id;
-                item.className = `quake-item w-full text-left p-3 rounded-xl flex items-center gap-3 transition border border-transparent hover:bg-panelLight/80 hover:border-accent/30 focus:outline-none ${
-                    state.selectedQuakeId === quake.id ? 'bg-panelLight border-accent/60' : 'bg-bgDark/40'
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.id = q.id;
+                btn.className = `quake-item w-full text-left p-2.5 rounded-xl flex items-center gap-3 transition border ${
+                    state.selectedId === q.id
+                        ? 'bg-slateCard border-violetAccent/60'
+                        : 'bg-slateBg/50 border-transparent hover:bg-slateCard/80 hover:border-violetAccent/30'
                 }`;
 
-                item.innerHTML = `
-                    <div class="w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0 font-extrabold text-slate-950 shadow-sm" style="background-color: ${color};">
+                btn.innerHTML = `
+                    <div class="w-11 h-11 rounded-xl flex flex-col items-center justify-center shrink-0 font-extrabold text-slate-950" style="background:${color};">
                         <span class="text-sm leading-none">${mag.toFixed(1)}</span>
-                        <span class="text-[9px] font-bold uppercase opacity-80 mt-0.5">MAG</span>
+                        <span class="text-[8px] font-bold uppercase opacity-80 mt-0.5">MAG</span>
                     </div>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-semibold text-accentBright">${formatRelativeTime(quake.properties.time)}</span>
-                            ${index === 0 ? '<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-accent/20 text-accentBright border border-accent/30">Reciente</span>' : ''}
+                            <span class="text-[11px] font-semibold text-violetGlow">${formatRelativeTime(q.properties.time)}</span>
+                            ${idx === 0 ? '<span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded bg-violetAccent/20 text-violetGlow border border-violetAccent/30">Reciente</span>' : ''}
                         </div>
-                        <p class="text-xs sm:text-sm font-semibold text-slate-100 truncate mt-0.5" title="${quake.properties.place || ''}">
-                            ${quake.properties.place || 'Ubicación desconocida'}
-                        </p>
-                        <p class="text-[11px] text-slate-400 mt-0.5">
-                            Profundidad: ${depth !== undefined ? depth.toFixed(1) + ' km' : 'N/D'}
-                        </p>
+                        <p class="text-xs font-semibold text-slate-100 truncate mt-0.5">${q.properties.place || 'Ubicación desconocida'}</p>
+                        <p class="text-[11px] text-slate-400">Prof: ${depth !== undefined ? depth.toFixed(1) + ' km' : 'N/D'}</p>
                     </div>
                 `;
 
-                item.addEventListener('click', () => {
-                    focusQuakeOnMap(quake);
-                });
-
-                fragment.appendChild(item);
+                btn.addEventListener('click', () => focusQuake(q));
+                frag.appendChild(btn);
             });
 
-            dom.quakeList.appendChild(fragment);
+            dom.quakeList.appendChild(frag);
         }
 
-        function focusQuakeOnMap(quake) {
-            const [lon, lat] = quake.geometry.coordinates;
-            state.selectedQuakeId = quake.id;
-            highlightListItem(quake.id);
+        function focusQuake(quake) {
+            const [lng, lat] = quake.geometry.coordinates;
+            highlightItem(quake.id);
 
-            map.flyTo([lat, lon], Math.max(map.getZoom(), 7), {
-                duration: 0.9
-            });
-
-            const marker = markerMap.get(quake.id);
-            if (marker) {
-                marker.openPopup();
+            // En móviles, desplazar suavemente hacia el mapa para ver el epicentro
+            if (window.innerWidth < 1024) {
+                dom.mapSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
+
+            map.flyTo([lat, lng], Math.max(map.getZoom(), 7), { duration: 0.85 });
+            const marker = markerById.get(quake.id);
+            if (marker) marker.openPopup();
         }
 
-        function highlightListItem(id) {
-            state.selectedQuakeId = id;
+        function highlightItem(id) {
+            state.selectedId = id;
             document.querySelectorAll('.quake-item').forEach(el => {
-                if (el.dataset.id === id) {
-                    el.classList.add('bg-panelLight', 'border-accent/60');
-                    el.classList.remove('bg-bgDark/40', 'border-transparent');
-                } else {
-                    el.classList.remove('bg-panelLight', 'border-accent/60');
-                    el.classList.add('bg-bgDark/40', 'border-transparent');
-                }
+                const active = el.dataset.id === id;
+                el.classList.toggle('bg-slateCard', active);
+                el.classList.toggle('border-violetAccent/60', active);
+                el.classList.toggle('bg-slateBg/50', !active);
+                el.classList.toggle('border-transparent', !active);
             });
         }
 
         // ==========================================
-        // 10. TEMPORIZADOR DE ACTUALIZACIÓN AUTOMÁTICA
+        // 8. TEMPORIZADOR DE ACTUALIZACIÓN
         // ==========================================
-        function startCountdownTimer() {
+        function startTimer() {
             if (state.timerId) clearInterval(state.timerId);
-
             state.timerId = setInterval(() => {
                 if (state.refreshInterval === 0) {
                     dom.countdownDisplay.textContent = 'Pausa';
                     return;
                 }
-
                 state.countdown -= 1;
                 if (state.countdown <= 0) {
                     dom.countdownDisplay.textContent = '0s';
@@ -897,77 +921,54 @@
         }
 
         // ==========================================
-        // 11. EVENT LISTENERS
+        // 9. EVENTOS DE USUARIO
         // ==========================================
-        function setupEventListeners() {
-            // Botón Actualizar ahora
-            dom.refreshBtn.addEventListener('click', () => {
-                fetchEarthquakes(false);
-            });
+        function setupEvents() {
+            dom.refreshBtn.addEventListener('click', () => fetchEarthquakes(false));
+            dom.statusBannerAction.addEventListener('click', () => fetchEarthquakes(false));
 
-            // Botón Reintentar del banner de error
-            dom.statusBannerAction.addEventListener('click', () => {
-                fetchEarthquakes(false);
-            });
-
-            // Selector de intervalo
             dom.intervalSelect.addEventListener('change', (e) => {
                 state.refreshInterval = parseInt(e.target.value, 10);
                 resetCountdown();
-                if (state.refreshInterval === 0) {
-                    dom.liveBadge.classList.replace('text-emerald-400', 'text-slate-400');
-                    dom.liveBadge.classList.replace('bg-emerald-500/15', 'bg-slate-700/40');
-                    dom.liveBadge.classList.replace('border-emerald-500/30', 'border-slate-600/40');
-                } else {
-                    dom.liveBadge.classList.replace('text-slate-400', 'text-emerald-400');
-                    dom.liveBadge.classList.replace('bg-slate-700/40', 'bg-emerald-500/15');
-                    dom.liveBadge.classList.replace('border-slate-600/40', 'border-emerald-500/30');
-                }
+                const paused = state.refreshInterval === 0;
+                dom.liveBadge.className = paused
+                    ? 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-700/40 text-slate-400 border border-slate-600/40'
+                    : 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
             });
 
-            // Toggle de Alerta Sonora
             dom.soundToggleBtn.addEventListener('click', () => {
                 state.soundEnabled = !state.soundEnabled;
                 dom.soundIconOff.classList.toggle('hidden', state.soundEnabled);
                 dom.soundIconOn.classList.toggle('hidden', !state.soundEnabled);
-                dom.soundLabel.textContent = state.soundEnabled ? 'Sonido: ON' : 'Sonido: OFF';
-
-                if (state.soundEnabled) {
-                    dom.soundToggleBtn.classList.add('border-accent/60', 'text-white', 'bg-accent/15');
-                    playAlertSound(); // Sonido de confirmación
-                } else {
-                    dom.soundToggleBtn.classList.remove('border-accent/60', 'text-white', 'bg-accent/15');
-                }
+                dom.soundLabel.textContent = state.soundEnabled ? 'ON' : 'Sonido';
+                dom.soundToggleBtn.classList.toggle('border-violetAccent/60', state.soundEnabled);
+                dom.soundToggleBtn.classList.toggle('bg-violetAccent/15', state.soundEnabled);
+                if (state.soundEnabled) playSonarAlert();
             });
 
-            // Botones de Región
             dom.regionBtns.forEach(btn => {
                 btn.addEventListener('click', () => {
-                    const selectedRegion = btn.dataset.region;
-                    if (selectedRegion === state.region) return;
-
-                    state.region = selectedRegion;
+                    const reg = btn.dataset.region;
+                    if (reg === state.region) return;
+                    state.region = reg;
                     dom.regionBtns.forEach(b => {
-                        const isActive = b.dataset.region === selectedRegion;
-                        b.classList.toggle('bg-accent', isActive);
-                        b.classList.toggle('text-white', isActive);
-                        b.classList.toggle('shadow', isActive);
-                        b.classList.toggle('text-slate-400', !isActive);
+                        const active = b.dataset.region === reg;
+                        b.classList.toggle('bg-violetAccent', active);
+                        b.classList.toggle('text-white', active);
+                        b.classList.toggle('shadow', active);
+                        b.classList.toggle('text-slate-400', !active);
                     });
-
-                    centerMapByRegion(selectedRegion);
+                    centerMapForRegion(reg);
                     applyFiltersAndRender(false);
                 });
             });
 
-            // Rango de tiempo (requiere nueva descarga de USGS)
             dom.timeRangeSelect.addEventListener('change', (e) => {
                 state.timeRange = e.target.value;
-                state.isFirstLoad = true; // Evitar falsa alerta sonora al cambiar de feed
+                state.isFirstLoad = true;
                 fetchEarthquakes(false);
             });
 
-            // Magnitud mínima (filtro local inmediato)
             dom.minMagSelect.addEventListener('change', (e) => {
                 state.minMag = parseFloat(e.target.value);
                 applyFiltersAndRender(false);
@@ -975,12 +976,12 @@
         }
 
         // ==========================================
-        // 12. ARRANQUE DE LA APLICACIÓN
+        // 10. INICIO
         // ==========================================
         window.addEventListener('DOMContentLoaded', () => {
             initMap();
-            setupEventListeners();
-            startCountdownTimer();
+            setupEvents();
+            startTimer();
             fetchEarthquakes(false);
         });
     </script>
